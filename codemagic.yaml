@@ -21,7 +21,7 @@ workflows:
         distribution_type: app_store
         bundle_identifier: com.andrewbradin.nailsalonrush
       vars:
-        APP_STORE_APPLE_ID: 0000000000   # <- replace with your app's Apple ID number
+        APP_STORE_APPLE_ID: 6848876577   # your app's Apple ID (App Store Connect > App Information)
         XCODE_PROJECT: ios/App/App.xcodeproj
         XCODE_SCHEME: App
       node: 22
