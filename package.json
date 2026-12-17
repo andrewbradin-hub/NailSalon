@@ -1,0 +1,22 @@
+{
+  "name": "nail-salon-rush-ios",
+  "version": "1.0.0",
+  "description": "Nail Salon Rush iPhone app (Capacitor + AdMob)",
+  "scripts": {
+    "build": "node scripts/prepare-web.mjs && esbuild src/native-ads.js --bundle --format=iife --target=safari15 --outfile=www/native-ads.js",
+    "sync": "npm run build && npx cap sync ios"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@capacitor-community/admob": "^8.5.1",
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/ios": "^8.7.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.1",
+    "esbuild": "^0.28.2"
+  },
+  "private": true
+}
