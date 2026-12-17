@@ -27,7 +27,7 @@ only on apple.com, codemagic.io and admob.google.com.
 
 ---
 
-## Step 1. Put this folder on GitHub (about 10 min)
+## Step 1. Put this folder on GitHub: done (github.com/andrewbradin-hub/NailSalon)
 Codemagic builds from a GitHub repo.
 1. Install **GitHub Desktop** (desktop.github.com) and sign in.
 2. *File > Add local repository…* and choose this `nail-salon-rush-ios` folder. When it says it isn't a repository, click **create a repository** here. Name `nail-salon-rush-ios`, leave the rest, click **Create repository**.
@@ -41,20 +41,16 @@ Later changes: edit files, then in GitHub Desktop write a summary, **Commit to m
 2. appstoreconnect.apple.com > **Apps > + > New App**. Platform iOS, name `Nail Salon Rush` (must be unique on the store; add a word if taken), language English, bundle ID from the list, SKU `nailsalonrush1`, Full Access.
 3. Open the app > **App Information** and copy the **Apple ID** number (about 10 digits). You need it in Step 4.
 
-## Step 3. Make an App Store Connect API key (5 min)
-This lets Codemagic sign and upload for you without your password.
-1. App Store Connect > **Users and Access > Integrations > App Store Connect API**. If asked, request access first.
-2. **Team Keys > +**. Name `Codemagic`, access **App Manager**. Generate.
-3. Note the **Issuer ID** and **Key ID**, and **Download API Key** (`.p8`). You can only download it once; keep it somewhere safe.
+## Step 3. App Store Connect API key: already done
+You already have one saved in Codemagic as **SeatShare ASC key**, and `codemagic.yaml` uses it. One key works for all your apps, so skip this step. (Only if builds fail with a permissions error: that key needs the **App Manager** or **Admin** role in App Store Connect > Users and Access > Integrations.)
 
 ## Step 4. Set up Codemagic (15 min)
-1. Codemagic > **Team settings > Team integrations > Developer Portal > Manage keys > Add key**. Name it exactly **`nsr_asc_key`**, paste Issuer ID and Key ID, upload the `.p8`.
-2. **Team settings > codemagic.yaml settings > Code signing identities**:
-   - **iOS certificates** tab: *Generate certificate*, type **Apple Distribution**, pick the `nsr_asc_key` key. Give it any reference name. (Codemagic stores it; you don't need to download anything.)
-   - **iOS provisioning profiles** tab: *Fetch profiles*. If there is no App Store profile for `com.andrewbradin.nailsalonrush`, create one at developer.apple.com > Profiles > + > **App Store Connect** > your App ID > the certificate Codemagic just made, then Fetch again and select it.
-3. In GitHub (website or Desktop), open `codemagic.yaml` and replace `0000000000` after `APP_STORE_APPLE_ID:` with your Apple ID number from Step 2. Commit and push.
-4. Codemagic > **Add application** > GitHub > `nail-salon-rush-ios` > it detects `codemagic.yaml`.
-5. **Start new build**, branch `main`, workflow **iOS build to TestFlight**. Takes about 10–20 minutes. If it fails, send me the log of the failed step.
+1. **Settings > codemagic.yaml settings > Code signing identities** (in a team, it's under Team settings):
+   - **iOS certificates** tab: *Generate certificate*, type **Apple Distribution**, pick the **SeatShare ASC key**. Give it any reference name. If you already made a distribution certificate for SeatShare in Codemagic, you can reuse it instead (Apple limits how many you can have).
+   - **iOS provisioning profiles** tab: *Fetch profiles*. If there is no App Store profile for `com.andrewbradin.nailsalonrush`, create one at developer.apple.com > Profiles > + > **App Store Connect** > your App ID > that distribution certificate, then Fetch again and select it.
+2. The Apple ID number is already in `codemagic.yaml` (6848876577).
+3. Codemagic > **Applications > Add application** > GitHub > **NailSalon** > it detects `codemagic.yaml`.
+4. **Start new build**, branch `main`, workflow **iOS build to TestFlight**. Takes about 10–20 minutes. If it fails, send me the log of the failed step.
 
 ## Step 5. Test on your iPhone with TestFlight
 1. App Store Connect > your app > **TestFlight**. The build appears after Apple processes it (10–30 min). Add yourself under **Internal Testing**.

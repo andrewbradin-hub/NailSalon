@@ -4,18 +4,16 @@
 # Codemagic builds the iPhone app on a Mac in the cloud, signs it with your
 # Apple developer account and uploads it to TestFlight.
 #
-# One-time setup in Codemagic (see SETUP-GUIDE.md, steps 2 to 4):
-#   - Team settings > Integrations > Developer Portal: add an App Store Connect
-#     API key and name it  nsr_asc_key  (or change the name below to match).
-#   - Replace APP_STORE_APPLE_ID below with your app's Apple ID number
-#     (App Store Connect > your app > App Information > Apple ID).
+# Signing and upload use the App Store Connect API key already saved in
+# Codemagic > Settings > Integrations > Developer Portal as "SeatShare ASC key".
+# If you rename that key, change the name under integrations below to match.
 workflows:
   ios-testflight:
     name: iOS build to TestFlight
     max_build_duration: 60
     instance_type: mac_mini_m2
     integrations:
-      app_store_connect: nsr_asc_key
+      app_store_connect: SeatShare ASC key
     environment:
       ios_signing:
         distribution_type: app_store
