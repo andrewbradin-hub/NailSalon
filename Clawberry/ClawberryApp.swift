@@ -1,6 +1,7 @@
 import UIKit
 import WebKit
 import AVFoundation
+import StoreKit
 
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -26,6 +27,17 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func sceneWillResignActive(_ scene: UIScene) {
         (window?.rootViewController as? GameViewController)?.pauseRun()
+    }
+}
+
+enum InstallSource {
+    /// False for TestFlight, Xcode and App Review installs, which all use Apple's sandbox.
+    static func isAppStore() async -> Bool {
+        if let result = try? await AppTransaction.shared {
+            return result.unsafePayloadValue.environment == .production
+        }
+        // Unavailable, for example offline. Sandbox installs carry a receipt with this name.
+        return Bundle.main.appStoreReceiptURL?.lastPathComponent != "sandboxReceipt"
     }
 }
 

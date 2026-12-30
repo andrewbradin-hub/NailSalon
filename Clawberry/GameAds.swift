@@ -4,18 +4,25 @@ import AVFoundation
 import UIKit
 import UserMessagingPlatform
 
-// Ad settings. For the App Store release build, set useTestAds to false.
 // The AdMob app ID is GADApplicationIdentifier in Info.plist.
+// Builds from TestFlight, Xcode and App Review use Google's test ads. Only copies downloaded
+// from the App Store use live ads, so the same build can be tested and released.
 // Never tap your own live ads. AdMob can suspend the account for it.
-private enum AdSettings {
-    static let useTestAds = true
-    static let testUnit = "ca-app-pub-3940256099942544/1712485313" // Google's demo rewarded ad
-    static let liveUnit = "ca-app-pub-7907337772283594/4512915757"
-    static var unit: String { useTestAds ? testUnit : liveUnit }
+private struct AdUnits {
+    let rewarded: String
+    let between: String
+    let isTest: Bool
 
-    static let testBetween = "ca-app-pub-3940256099942544/4411468910" // Google's demo interstitial
-    static let liveBetween = "ca-app-pub-7907337772283594/9573670746"
-    static var betweenUnit: String { useTestAds ? testBetween : liveBetween }
+    static let test = AdUnits(rewarded: "ca-app-pub-3940256099942544/1712485313", // Google's demo ads
+                              between: "ca-app-pub-3940256099942544/4411468910",
+                              isTest: true)
+    static let live = AdUnits(rewarded: "ca-app-pub-7907337772283594/4512915757",
+                              between: "ca-app-pub-7907337772283594/9573670746",
+                              isTest: false)
+
+    static func forThisInstall() async -> AdUnits {
+        await InstallSource.isAppStore() ? live : test
+    }
 }
 
 /// Rewarded videos for Refill patience, Continue and Double cash, and a full-screen ad
@@ -24,6 +31,7 @@ private enum AdSettings {
 final class GameAds: NSObject, FullScreenContentDelegate {
     enum Outcome: String { case earned, closed, unavailable }
 
+    private var units = AdUnits.test
     private var preparing = false
     private var started = false
     private var loading = false
@@ -50,6 +58,7 @@ final class GameAds: NSObject, FullScreenContentDelegate {
         guard !started, !preparing else { return }
         preparing = true
         defer { preparing = false }
+        units = await AdUnits.forThisInstall()
 
         let problem: Error? = await withCheckedContinuation { continuation in
             ConsentInformation.shared.requestConsentInfoUpdate(with: RequestParameters()) { error in
@@ -67,7 +76,7 @@ final class GameAds: NSObject, FullScreenContentDelegate {
         }
         // Google's consent tool decides whether live ads may be requested at all.
         // Test ads skip this, because the check fails until a message is published in AdMob.
-        guard AdSettings.useTestAds || ConsentInformation.shared.canRequestAds else { return }
+        guard units.isTest || ConsentInformation.shared.canRequestAds else { return }
 
         if ATTrackingManager.trackingAuthorizationStatus == .notDetermined {
             _ = await ATTrackingManager.requestTrackingAuthorization()
@@ -123,7 +132,7 @@ final class GameAds: NSObject, FullScreenContentDelegate {
         loading = true
         Task {
             do {
-                let ad = try await RewardedAd.load(with: AdSettings.unit, request: Request())
+                let ad = try await RewardedAd.load(with: units.rewarded, request: Request())
                 ad.fullScreenContentDelegate = self
                 loadedAd = ad
                 loadedAt = Date()
@@ -176,7 +185,7 @@ final class GameAds: NSObject, FullScreenContentDelegate {
         betweenLoading = true
         Task {
             do {
-                let ad = try await InterstitialAd.load(with: AdSettings.betweenUnit, request: Request())
+                let ad = try await InterstitialAd.load(with: units.between, request: Request())
                 ad.fullScreenContentDelegate = self
                 betweenAd = ad
                 betweenLoadedAt = Date()

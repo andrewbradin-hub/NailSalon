@@ -28,10 +28,9 @@ You can upload directly from Xcode using the steps below. If you need a separate
 
 ## Ads
 
-The real AdMob app ID and ad unit IDs are already in the project, but the app shows Google's **test** ads. For the App Store release build:
+One build does both jobs. Copies installed from TestFlight, Xcode or App Review show Google's **test** ads. Copies downloaded from the App Store show live ads. There is nothing to switch before release.
 
-1. AdMob → **Privacy & messaging**: publish a European regulations message for the app. Without one, Google's consent check can fail and no live ads will load.
-2. **Clawberry/GameAds.swift**: set `useTestAds` to `false`.
+Before release, publish a European regulations message for the app in AdMob → **Privacy & messaging**. Without one, Google's consent check can fail and no live ads will load.
 
 Never tap your own live ads.
 
