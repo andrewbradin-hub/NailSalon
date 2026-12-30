@@ -23,10 +23,24 @@ You can upload directly from Xcode using the steps below. If you need a separate
 
 - Review **AppStore/Listing.md**. Fill in the seller, copyright owner, support contact and review contact using your own details. Check rights to the title, fonts, art and audio.
 - Replace the contact in **AppStore/support-template.html** and rename it **support.html**. Review **AppStore/privacy.html**. Host both pages at public HTTPS URLs and enter the correct URLs in App Store Connect. Neither page has been published.
-- Complete pricing, territories, age rating, content rights, export compliance and App Privacy. This build declares no non-exempt encryption, tracking or developer data collection. Confirm the answers for your actual distribution. Review both the in-app policy and the manifest if you add SDKs or online features.
+- Complete pricing, territories, age rating, content rights, export compliance and App Privacy. This build declares no non-exempt encryption. It uses Google AdMob, so App Privacy must declare what AdMob collects and that it is used for tracking. See **Ads** below.
 - Capture screenshots from the finished app. Use the [current screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications/) to select a large iPhone simulator. Simulator's **File → Save Screen** or the optional screenshot command below captures the screen without the simulator frame. Check for personal details before submitting.
 
+## Ads
+
+The app shows Google's **test** ads until you change three things for the release build:
+
+1. **Clawberry/RewardedAds.swift**: paste your rewarded ad unit ID into `liveUnit` and set `useTestAds` to `false`.
+2. **Clawberry/Info.plist**: replace the `GADApplicationIdentifier` value with your AdMob app ID.
+3. AdMob → **Privacy & messaging**: publish a European regulations message for the app. Without one, Google's consent check can fail and no ads will load.
+
+Never tap your own live ads.
+
+In App Store Connect → **App Privacy**, declare for third-party advertising: Device ID, Advertising Data, Product Interaction and Coarse Location, plus Crash and Performance Data. Mark Device ID and Advertising Data as used for tracking. Check this against [Google's current disclosure list](https://developers.google.com/admob/ios/privacy/data-disclosure).
+
 ## Device checks
+
+- Allow or refuse the tracking prompt on first launch. Watch a video marked **Test Ad** to the end for Refill, Continue and Double cash and confirm each reward. Close one early and confirm there is no reward. Turn on airplane mode and confirm the panel says no ad is available and Cancel still works.
 
 - Launch offline. Finish or skip the tutorial. Tap **Play endless**. Check the smallest supported phone and a large phone for clipped buttons, safe areas, swipe painting and legible clues.
 - Pause by switching apps, then resume. Check sound with the mute switch, haptics, the bear's sleep cue and the patience timer.
@@ -58,7 +72,7 @@ bash Tools/build.sh ipa
 
 ## What is inside
 
-The UIKit host loads **Clawberry/Web/index.html** from the app bundle using WebKit. It handles local saves, haptics, interruption pauses and the system share sheet. The game includes its own fonts, pixel sprites and sound. The reward confirmations are free. The ZIP contains no ad or analytics SDKs, payment integration, signing secrets or remote game dependency.
+The UIKit host loads **Clawberry/Web/index.html** from the app bundle using WebKit. It handles local saves, haptics, interruption pauses and the system share sheet. The game includes its own fonts, pixel sprites and sound. Refill, Continue and Double cash play a rewarded video through Google AdMob (**Clawberry/RewardedAds.swift**). There is no payment integration, signing secret or remote game dependency.
 
 The game logic was checked in a browser at six phone sizes with simulated native messages. The Xcode project, bundle references and property lists were checked statically. The Swift app, Mac tools, real iOS features and App Store validation still require a Mac and device testing.
 

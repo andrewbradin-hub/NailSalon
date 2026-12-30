@@ -1,0 +1,162 @@
+import AppTrackingTransparency
+import AVFoundation
+@preconcurrency import GoogleMobileAds
+import UIKit
+import UserMessagingPlatform
+
+// Ad settings. Before the public release:
+//   1. Paste your AdMob rewarded ad unit ID (it has a "/") into liveUnit.
+//   2. Set useTestAds to false.
+//   3. In Info.plist, replace GADApplicationIdentifier with your AdMob app ID (it has a "~").
+// Never tap your own live ads. AdMob can suspend the account for it.
+private enum AdSettings {
+    static let useTestAds = true
+    static let testUnit = "ca-app-pub-3940256099942544/1712485313" // Google's demo rewarded ad
+    static let liveUnit = ""
+    static var unit: String { useTestAds ? testUnit : liveUnit }
+}
+
+/// One rewarded video at a time, for Refill patience, Continue and Double cash.
+@MainActor
+final class RewardedAds: NSObject, FullScreenContentDelegate {
+    enum Outcome: String { case earned, closed, unavailable }
+
+    private var preparing = false
+    private var started = false
+    private var loading = false
+    private var presenting = false
+    private var earned = false
+    private var loadedAd: RewardedAd?
+    private var loadedAt = Date.distantPast
+    private var requestID = 0
+    private var completion: ((Outcome) -> Void)?
+    private weak var presenter: UIViewController?
+
+    /// True where the law requires a way to change the ad consent choice later.
+    var needsPrivacyOptions: Bool {
+        ConsentInformation.shared.privacyOptionsRequirementStatus == .required
+    }
+
+    /// Asks for consent where needed, then shows Apple's tracking prompt, then starts the SDK.
+    func prepare(from controller: UIViewController) async {
+        guard !started, !preparing else { return }
+        preparing = true
+        defer { preparing = false }
+
+        let problem: Error? = await withCheckedContinuation { continuation in
+            ConsentInformation.shared.requestConsentInfoUpdate(with: RequestParameters()) { error in
+                continuation.resume(returning: error)
+            }
+        }
+        if let problem {
+            print("Ad consent check failed: \(problem.localizedDescription)")
+        } else {
+            do {
+                try await ConsentForm.loadAndPresentIfRequired(from: controller)
+            } catch {
+                print("Ad consent form failed: \(error.localizedDescription)")
+            }
+        }
+        // Google's consent tool decides whether ads may be requested at all.
+        guard ConsentInformation.shared.canRequestAds else { return }
+
+        if ATTrackingManager.trackingAuthorizationStatus == .notDetermined {
+            _ = await ATTrackingManager.requestTrackingAuthorization()
+        }
+        start()
+    }
+
+    private func start() {
+        guard !started else { return }
+        started = true
+        MobileAds.shared.requestConfiguration.maxAdContentRating = .teen
+        MobileAds.shared.start()
+        load()
+    }
+
+    func showPrivacyOptions(from controller: UIViewController) async {
+        do {
+            try await ConsentForm.presentPrivacyOptionsForm(from: controller)
+        } catch {
+            print("Ad privacy form failed: \(error.localizedDescription)")
+        }
+    }
+
+    /// Always calls completion exactly once.
+    func show(from controller: UIViewController, completion: @escaping (Outcome) -> Void) {
+        guard self.completion == nil else { completion(.unavailable); return }
+        guard started else {
+            completion(.unavailable)
+            Task { await prepare(from: controller) }
+            return
+        }
+        self.completion = completion
+        presenter = controller
+        earned = false
+        requestID += 1
+        let id = requestID
+
+        // A loaded ad expires after an hour.
+        if Date().timeIntervalSince(loadedAt) > 55 * 60 { loadedAd = nil }
+        if loadedAd != nil { present(); return }
+
+        load()
+        Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 10_000_000_000)
+            guard let self, self.requestID == id, !self.presenting else { return }
+            self.finish(.unavailable)
+        }
+    }
+
+    private func load() {
+        guard started, !loading, loadedAd == nil else { return }
+        loading = true
+        Task {
+            do {
+                let ad = try await RewardedAd.load(with: AdSettings.unit, request: Request())
+                ad.fullScreenContentDelegate = self
+                loadedAd = ad
+                loadedAt = Date()
+                loading = false
+                if completion != nil { present() }
+            } catch {
+                print("Rewarded ad failed to load: \(error.localizedDescription)")
+                loading = false
+                finish(.unavailable)
+            }
+        }
+    }
+
+    private func present() {
+        guard !presenting, let ad = loadedAd, let presenter,
+              presenter.presentedViewController == nil else { finish(.unavailable); return }
+        presenting = true
+        ad.present(from: presenter) { [weak self] in
+            self?.earned = true
+        }
+    }
+
+    private func finish(_ outcome: Outcome) {
+        presenting = false
+        guard let done = completion else { return }
+        completion = nil
+        // Ads can change the audio session. Go back to respecting the silent switch.
+        try? AVAudioSession.sharedInstance().setCategory(.ambient)
+        done(outcome)
+    }
+
+    // MARK: FullScreenContentDelegate
+
+    func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) {
+        loadedAd = nil
+        finish(earned ? .earned : .closed)
+        load()
+    }
+
+    func ad(_ ad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
+        print("Rewarded ad failed to show: \(error.localizedDescription)")
+        loadedAd = nil
+        finish(.unavailable)
+        load()
+    }
+}

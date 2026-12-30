@@ -24,13 +24,13 @@ Three perfect sets grow a berry in your Berry Patch, even across different runs.
 
 Take your earnings, wood and stone back to the village. Repair the bridge to South Bank, open new land and choose where the next building goes. Arrange paths, decorate your studio and share a picture of your favourite corner of town.
 
-Play offline with no account, ads or in-app purchases. Progress saves on this device.
+Play offline with no account or in-app purchases. Optional video ads give you a refill, a continue or double cash. Progress saves on this device.
 
 ## Notes for App Review
 
 Clawberry is a single-player game. No account, server or special equipment is required. Follow the tutorial or tap Skip and choose Play endless. Match the swatch above each nail and apply stars where indicated. When the patience bar runs out, the results screen shows the payout. Tap the berry counter below the finished manicure or the planted bed to the left of the studio to see the Berry Patch. Three error-free sets earn one harvest. Tap the village map to see the next expansion cost.
 
-Refill, Continue and Double cash are free. All rewards are earned in the game and have no monetary value. The village camera captures the drawn village. Sharing a picture or a scorecard uses the system share sheet. Tap the village name sign and choose Privacy policy to view the offline notice.
+Refill, Continue and Double cash each play an optional rewarded video ad (Google AdMob). The reward is given only if the video is watched to the end, and the game is fully playable without them. All rewards are earned in the game and have no monetary value. The village camera captures the drawn village. Sharing a picture or a scorecard uses the system share sheet. Tap the village name sign and choose Privacy policy to view the in-app policy.
 
 ## Screenshot plan
 

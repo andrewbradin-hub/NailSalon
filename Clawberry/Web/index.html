@@ -3147,7 +3147,7 @@ function playSound(kind){
   try{
     audioContext??=new Audio();
     const ctx=audioContext;
-    if(ctx.state==='suspended')ctx.resume().catch(()=>{});
+    if(ctx.state!=='running')ctx.resume().catch(()=>{});
     const now=ctx.currentTime;
     if(kind==='brush'){
       const noise=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.14),ctx.sampleRate);
@@ -3652,17 +3652,17 @@ function openRewardAd(kind,grant){
   const ad=REWARDS[kind];
   rewardAd={grant,screen,focus:document.activeElement,ready:true};
   $('adTitle').textContent=ad.title;
-  $('adDetail').textContent=ad.detail;
-  $('adClaim').textContent=ad.button;
+  $('adDetail').textContent=ad.detail+(nativePort?' Watch a short video ad to get it.':'');
+  $('adClaim').textContent=nativePort?'Watch ad':ad.button;
   art.rewardPoster($('rewardArt'),kind);
   screen.inert=true;$('backHome').inert=true;
   $('adPanel').hidden=false;
-  $('adClaim').disabled=false;
+  $('adClaim').disabled=$('adSkip').disabled=false;
   $('adSkip').focus({preventScroll:true});
 }
 function closeRewardAd(claim){
   const ad=rewardAd;
-  if(!ad||(claim&&!ad.ready))return;
+  if(!ad||ad.request||(claim&&!ad.ready))return;
   last=performance.now();rewardAd=null;
   $('adPanel').hidden=true;
   $('backHome').inert=false;ad.screen.inert=false;
@@ -3671,7 +3671,26 @@ function closeRewardAd(claim){
   if(document.hidden&&S?.running)setPaused(true);
 }
 $('adSkip').addEventListener('click',()=>closeRewardAd(false));
-$('adClaim').addEventListener('click',()=>closeRewardAd(true));
+$('adClaim').addEventListener('click',()=>{
+  if(!nativePort)return closeRewardAd(true);
+  const ad=rewardAd;
+  if(!ad||ad.request)return;
+  // The app shows the video and answers through clawberryAd. The run stays paused until then.
+  const request=ad.request=String(++adRequests);
+  $('adClaim').disabled=$('adSkip').disabled=true;
+  $('adClaim').textContent='Loading ad…';
+  if(!nativeSend('ad',{id:request}))window.clawberryAd(request,'unavailable');
+});
+let adRequests=0;
+window.clawberryAd=(request,result)=>{
+  const ad=rewardAd;
+  if(!ad||ad.request!==request)return;
+  ad.request=null;
+  $('adClaim').disabled=$('adSkip').disabled=false;
+  if(result!=='unavailable')return closeRewardAd(result==='earned');
+  $('adDetail').textContent='No ad is available right now. Check your connection and try again.';
+  $('adClaim').textContent='Try again';
+};
 
 $('refill').addEventListener('click',()=>{
   const run=S, customer=S?.cust;
@@ -5489,7 +5508,7 @@ function runGuide(){
  menu('Run bonuses',[['Play endless',go(startRun)],['Village guide',stockInfo]],'Gold guests pay triple cash for their set. Mystery guests reveal a prize when you finish. Lucky guests give extra time. Rush Hour gives three fast sets with cash tips.<br><br>Match a marked nail to find supplies. Three perfect sets grow a berry, even across runs. Pick berries to unlock studio colours. Five trigger Fever. The bar under your score tracks your best.')
 }
 function townOffice(){
- menu('Village settings',[['Save',()=>{town.name=$('townInput').value.trim().slice(0,16)||'Clawberry';town.sign=+$('signColor').value;town.clock=$('clockSet').value;town.weather=$('weatherSet').value;saveVillage();sheet.close();refreshVillage()}],['Village guide',stockInfo],['Find a place',directory],['Town hall',hall],['Privacy policy',()=>panel('Privacy policy',"<article class=\"policy\"><p>Clawberry works offline. No account is needed. The game does not collect or send your data to the developer, use trackers, show ads or make purchases.</p>\n<h3>Your game</h3><p>Your scores, progress, custom names and preferences stay in the app on your device. They are kept until you delete the app and its data. Your device backups may include this information, depending on your Apple settings. Offloading the app keeps its data.</p>\n<h3>Sharing</h3><p>If you choose to share a scorecard or a village image, check it first for custom names. Only the image is passed to the share sheet. The destination you choose handles the image under its own privacy policy. Deleting Clawberry does not delete copies you shared or saved.</p>\n<h3>Questions</h3><p>For privacy questions, use the App Support link on the Clawberry App Store page.</p></article>")]],'',
+ menu('Village settings',[['Save',()=>{town.name=$('townInput').value.trim().slice(0,16)||'Clawberry';town.sign=+$('signColor').value;town.clock=$('clockSet').value;town.weather=$('weatherSet').value;saveVillage();sheet.close();refreshVillage()}],['Village guide',stockInfo],['Find a place',directory],['Town hall',hall],...(window.clawberryAdPrivacy?[['Ad privacy choices',()=>{sheet.close();nativeSend('adPrivacy')}]]:[]),['Privacy policy',()=>panel('Privacy policy',"<article class=\"policy\"><p>You can play Clawberry offline and no account is needed. The game does not send your data to the developer or make purchases. It offers optional video ads from Google AdMob, and Google collects some data to run them.</p>\n<h3>Ads</h3><p>You can choose to watch a video ad for a refill, a continue or double cash. To show and measure ads and prevent fraud, Google may collect device details, your IP address (which gives a rough location), how you interact with ads, and diagnostic data. It receives your device's advertising identifier only if you allow tracking when Apple asks. You can change that in Settings, under Privacy &amp; Security, then Tracking. Where the law requires it, Google asks for your consent first, and you can change your answer under Ad privacy choices in the village settings. See Google's policy at policies.google.com/privacy.</p>\n<h3>Age</h3><p>Clawberry is meant for players aged 13 and older.</p>\n<h3>Your game</h3><p>Your scores, progress, custom names and preferences stay in the app on your device. They are kept until you delete the app and its data. Your device backups may include this information, depending on your Apple settings. Offloading the app keeps its data.</p>\n<h3>Sharing</h3><p>If you choose to share a scorecard or a village image, check it first for custom names. Only the image is passed to the share sheet. The destination you choose handles the image under its own privacy policy. Deleting Clawberry does not delete copies you shared or saved.</p>\n<h3>Questions</h3><p>For privacy questions, use the App Support link on the Clawberry App Store page.</p></article>")]],'',
  '<div class="townForm"><label>Village name<input id="townInput" maxlength="16"></label>'+[['signColor','Entrance sign',['Cherry','Mint','Plum','Honey'],town.sign],['clockSet','Time',['Auto','Day','Sunset','Night'],town.clock],['weatherSet','Weather',['Auto','Clear','Rain','Snow','Leaves'],town.weather]].map(([id,title,opts,val])=>'<label>'+title+'<select id="'+id+'">'+opts.map((o,i)=>'<option '+(typeof val==='number'?'value="'+i+'" ':'')+((o===val||i===val)?'selected':'')+'>'+o+'</option>').join('')+'</select></label>').join('')+'</div>');
  $('townInput').value=town.name
 }

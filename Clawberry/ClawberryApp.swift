@@ -46,6 +46,7 @@ private final class GameBridge: NSObject, WKScriptMessageHandler {
 final class GameViewController: UIViewController, WKNavigationDelegate {
     fileprivate private(set) var game: WKWebView?
     private let bridge = GameBridge()
+    private let ads = RewardedAds()
     private let saveKey = "Clawberry.GameData.v1"
     private let index = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "Web")
     private var save = [String: String]()
@@ -166,6 +167,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate {
             loading.stopAnimating()
             retry.isHidden = true
             game?.alpha = 1
+            prepareAds()
         case "save":
             guard let key = data["key"], let value = data["value"],
                   !key.isEmpty, key.utf8.count <= 64,
@@ -193,7 +195,31 @@ final class GameViewController: UIViewController, WKNavigationDelegate {
             sheet.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY,
                                                                      width: 1, height: 1)
             present(sheet, animated: true)
+        case "ad":
+            // The page sends a plain counter. Digits only, so it is safe to echo back.
+            guard let id = data["id"], !id.isEmpty, id.count < 12,
+                  id.allSatisfy({ $0.isASCII && $0.isNumber }) else { return }
+            ads.show(from: self) { [weak self] outcome in
+                self?.game?.evaluateJavaScript("window.clawberryAd?.('\(id)','\(outcome.rawValue)')",
+                                               completionHandler: nil)
+                self?.offerAdPrivacy()
+            }
+        case "adPrivacy":
+            Task { await ads.showPrivacyOptions(from: self) }
         default: break
         }
+    }
+
+    private func prepareAds() {
+        Task {
+            await ads.prepare(from: self)
+            offerAdPrivacy()
+        }
+    }
+
+    // Adds "Ad privacy choices" to the village settings where the law requires it.
+    private func offerAdPrivacy() {
+        guard ads.needsPrivacyOptions else { return }
+        game?.evaluateJavaScript("window.clawberryAdPrivacy=true", completionHandler: nil)
     }
 }
