@@ -4,15 +4,13 @@ import AVFoundation
 import UIKit
 import UserMessagingPlatform
 
-// Ad settings. Before the public release:
-//   1. Paste your AdMob rewarded ad unit ID (it has a "/") into liveUnit.
-//   2. Set useTestAds to false.
-//   3. In Info.plist, replace GADApplicationIdentifier with your AdMob app ID (it has a "~").
+// Ad settings. For the App Store release build, set useTestAds to false.
+// The AdMob app ID is GADApplicationIdentifier in Info.plist.
 // Never tap your own live ads. AdMob can suspend the account for it.
 private enum AdSettings {
     static let useTestAds = true
     static let testUnit = "ca-app-pub-3940256099942544/1712485313" // Google's demo rewarded ad
-    static let liveUnit = ""
+    static let liveUnit = "ca-app-pub-7907337772283594/4512915757"
     static var unit: String { useTestAds ? testUnit : liveUnit }
 }
 
@@ -57,8 +55,9 @@ final class RewardedAds: NSObject, FullScreenContentDelegate {
                 print("Ad consent form failed: \(error.localizedDescription)")
             }
         }
-        // Google's consent tool decides whether ads may be requested at all.
-        guard ConsentInformation.shared.canRequestAds else { return }
+        // Google's consent tool decides whether live ads may be requested at all.
+        // Test ads skip this, because the check fails until a message is published in AdMob.
+        guard AdSettings.useTestAds || ConsentInformation.shared.canRequestAds else { return }
 
         if ATTrackingManager.trackingAuthorizationStatus == .notDetermined {
             _ = await ATTrackingManager.requestTrackingAuthorization()

@@ -28,11 +28,10 @@ You can upload directly from Xcode using the steps below. If you need a separate
 
 ## Ads
 
-The app shows Google's **test** ads until you change three things for the release build:
+The real AdMob app ID and rewarded ad unit ID are already in the project, but the app shows Google's **test** ads. For the App Store release build:
 
-1. **Clawberry/RewardedAds.swift**: paste your rewarded ad unit ID into `liveUnit` and set `useTestAds` to `false`.
-2. **Clawberry/Info.plist**: replace the `GADApplicationIdentifier` value with your AdMob app ID.
-3. AdMob → **Privacy & messaging**: publish a European regulations message for the app. Without one, Google's consent check can fail and no ads will load.
+1. AdMob → **Privacy & messaging**: publish a European regulations message for the app. Without one, Google's consent check can fail and no live ads will load.
+2. **Clawberry/RewardedAds.swift**: set `useTestAds` to `false`.
 
 Never tap your own live ads.
 

@@ -51,7 +51,7 @@
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Save the Clawberry scorecard or village picture you chose to your photo library.</string>
 	<key>GADApplicationIdentifier</key>
-	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<string>ca-app-pub-7907337772283594~4704487444</string>
 	<key>NSUserTrackingUsageDescription</key>
 	<string>This lets ads in Clawberry be more relevant to you. The game works the same either way.</string>
 	<key>SKAdNetworkItems</key>
