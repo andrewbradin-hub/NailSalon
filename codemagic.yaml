@@ -17,18 +17,15 @@ workflows:
     environment:
       ios_signing:
         distribution_type: app_store
+        # Clawberry reuses the app record, bundle ID and signing profile first set up
+        # for Nail Salon Rush. Players never see the bundle ID.
         bundle_identifier: com.andrewbradin.nailsalonrush
       vars:
         APP_STORE_APPLE_ID: 6848876577   # your app's Apple ID (App Store Connect > App Information)
-        XCODE_PROJECT: ios/App/App.xcodeproj
-        XCODE_SCHEME: App
-      node: 22
+        XCODE_PROJECT: Clawberry.xcodeproj
+        XCODE_SCHEME: Clawberry
       xcode: latest
     scripts:
-      - name: Install npm packages
-        script: npm ci
-      - name: Build the web game and copy it into the iOS project
-        script: npm run build && npx cap sync ios
       - name: Set up code signing
         script: xcode-project use-profiles
       - name: Bump build number above the latest TestFlight build

@@ -1,9 +1,0 @@
-{
-  "appId": "com.andrewbradin.nailsalonrush",
-  "appName": "Nail Salon Rush",
-  "webDir": "www",
-  "ios": {
-    "contentInset": "never",
-    "scrollEnabled": false
-  }
-}
