@@ -12,11 +12,16 @@ private enum AdSettings {
     static let testUnit = "ca-app-pub-3940256099942544/1712485313" // Google's demo rewarded ad
     static let liveUnit = "ca-app-pub-7907337772283594/4512915757"
     static var unit: String { useTestAds ? testUnit : liveUnit }
+
+    static let testBetween = "ca-app-pub-3940256099942544/4411468910" // Google's demo interstitial
+    static let liveBetween = "ca-app-pub-7907337772283594/9573670746"
+    static var betweenUnit: String { useTestAds ? testBetween : liveBetween }
 }
 
-/// One rewarded video at a time, for Refill patience, Continue and Double cash.
+/// Rewarded videos for Refill patience, Continue and Double cash, and a full-screen ad
+/// between games. The game page decides when a between-games ad is due.
 @MainActor
-final class RewardedAds: NSObject, FullScreenContentDelegate {
+final class GameAds: NSObject, FullScreenContentDelegate {
     enum Outcome: String { case earned, closed, unavailable }
 
     private var preparing = false
@@ -29,6 +34,11 @@ final class RewardedAds: NSObject, FullScreenContentDelegate {
     private var requestID = 0
     private var completion: ((Outcome) -> Void)?
     private weak var presenter: UIViewController?
+
+    private var betweenAd: InterstitialAd?
+    private var betweenLoadedAt = Date.distantPast
+    private var betweenLoading = false
+    private var betweenCompletion: ((Bool) -> Void)?
 
     /// True where the law requires a way to change the ad consent choice later.
     var needsPrivacyOptions: Bool {
@@ -71,6 +81,7 @@ final class RewardedAds: NSObject, FullScreenContentDelegate {
         MobileAds.shared.requestConfiguration.maxAdContentRating = .teen
         MobileAds.shared.start()
         load()
+        loadBetween()
     }
 
     func showPrivacyOptions(from controller: UIViewController) async {
@@ -83,7 +94,7 @@ final class RewardedAds: NSObject, FullScreenContentDelegate {
 
     /// Always calls completion exactly once.
     func show(from controller: UIViewController, completion: @escaping (Outcome) -> Void) {
-        guard self.completion == nil else { completion(.unavailable); return }
+        guard self.completion == nil, betweenCompletion == nil else { completion(.unavailable); return }
         guard started else {
             completion(.unavailable)
             Task { await prepare(from: controller) }
@@ -144,16 +155,61 @@ final class RewardedAds: NSObject, FullScreenContentDelegate {
         done(outcome)
     }
 
+    // MARK: Between games
+
+    /// Shows a between-games ad only if one is already loaded, so players never wait for it.
+    /// Always calls completion exactly once: true after an ad was shown and closed.
+    func showBetweenGames(from controller: UIViewController, completion: @escaping (Bool) -> Void) {
+        if Date().timeIntervalSince(betweenLoadedAt) > 55 * 60 { betweenAd = nil }
+        guard started, self.completion == nil, betweenCompletion == nil,
+              controller.presentedViewController == nil, let ad = betweenAd else {
+            completion(false)
+            loadBetween()
+            return
+        }
+        betweenCompletion = completion
+        ad.present(from: controller)
+    }
+
+    private func loadBetween() {
+        guard started, !betweenLoading, betweenAd == nil else { return }
+        betweenLoading = true
+        Task {
+            do {
+                let ad = try await InterstitialAd.load(with: AdSettings.betweenUnit, request: Request())
+                ad.fullScreenContentDelegate = self
+                betweenAd = ad
+                betweenLoadedAt = Date()
+            } catch {
+                print("Between-games ad failed to load: \(error.localizedDescription)")
+            }
+            betweenLoading = false
+        }
+    }
+
+    /// Returns false when the ad on screen was a rewarded one.
+    private func finishBetween(shown: Bool) -> Bool {
+        guard let done = betweenCompletion else { return false }
+        betweenCompletion = nil
+        betweenAd = nil
+        try? AVAudioSession.sharedInstance().setCategory(.ambient)
+        done(shown)
+        loadBetween()
+        return true
+    }
+
     // MARK: FullScreenContentDelegate
 
     func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) {
+        if finishBetween(shown: true) { return }
         loadedAd = nil
         finish(earned ? .earned : .closed)
         load()
     }
 
     func ad(_ ad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
-        print("Rewarded ad failed to show: \(error.localizedDescription)")
+        print("Ad failed to show: \(error.localizedDescription)")
+        if finishBetween(shown: false) { return }
         loadedAd = nil
         finish(.unavailable)
         load()

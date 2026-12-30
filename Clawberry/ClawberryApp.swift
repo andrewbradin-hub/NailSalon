@@ -46,7 +46,7 @@ private final class GameBridge: NSObject, WKScriptMessageHandler {
 final class GameViewController: UIViewController, WKNavigationDelegate {
     fileprivate private(set) var game: WKWebView?
     private let bridge = GameBridge()
-    private let ads = RewardedAds()
+    private let ads = GameAds()
     private let saveKey = "Clawberry.GameData.v1"
     private let index = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "Web")
     private var save = [String: String]()
@@ -196,18 +196,29 @@ final class GameViewController: UIViewController, WKNavigationDelegate {
                                                                      width: 1, height: 1)
             present(sheet, animated: true)
         case "ad":
-            // The page sends a plain counter. Digits only, so it is safe to echo back.
-            guard let id = data["id"], !id.isEmpty, id.count < 12,
-                  id.allSatisfy({ $0.isASCII && $0.isNumber }) else { return }
+            guard let id = requestID(data) else { return }
             ads.show(from: self) { [weak self] outcome in
                 self?.game?.evaluateJavaScript("window.clawberryAd?.('\(id)','\(outcome.rawValue)')",
                                                completionHandler: nil)
                 self?.offerAdPrivacy()
             }
+        case "between":
+            guard let id = requestID(data) else { return }
+            ads.showBetweenGames(from: self) { [weak self] shown in
+                self?.game?.evaluateJavaScript("window.clawberryBetween?.('\(id)',\(shown))",
+                                               completionHandler: nil)
+            }
         case "adPrivacy":
             Task { await ads.showPrivacyOptions(from: self) }
         default: break
         }
+    }
+
+    // The page sends a plain counter. Digits only, so it is safe to echo back.
+    private func requestID(_ data: [String: String]) -> String? {
+        guard let id = data["id"], !id.isEmpty, id.count < 12,
+              id.allSatisfy({ $0.isASCII && $0.isNumber }) else { return nil }
+        return id
     }
 
     private func prepareAds() {

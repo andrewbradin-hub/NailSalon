@@ -145,7 +145,7 @@
 		A10000000000000000000019 = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
-			path = RewardedAds.swift;
+			path = GameAds.swift;
 			sourceTree = "<group>";
 		};
 		A1000000000000000000001A = {

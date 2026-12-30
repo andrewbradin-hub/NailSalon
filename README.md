@@ -28,10 +28,10 @@ You can upload directly from Xcode using the steps below. If you need a separate
 
 ## Ads
 
-The real AdMob app ID and rewarded ad unit ID are already in the project, but the app shows Google's **test** ads. For the App Store release build:
+The real AdMob app ID and ad unit IDs are already in the project, but the app shows Google's **test** ads. For the App Store release build:
 
 1. AdMob → **Privacy & messaging**: publish a European regulations message for the app. Without one, Google's consent check can fail and no live ads will load.
-2. **Clawberry/RewardedAds.swift**: set `useTestAds` to `false`.
+2. **Clawberry/GameAds.swift**: set `useTestAds` to `false`.
 
 Never tap your own live ads.
 
@@ -39,7 +39,7 @@ In App Store Connect → **App Privacy**, declare for third-party advertising: D
 
 ## Device checks
 
-- Allow or refuse the tracking prompt on first launch. Watch a video marked **Test Ad** to the end for Refill, Continue and Double cash and confirm each reward. Close one early and confirm there is no reward. Turn on airplane mode and confirm the panel says no ad is available and Cancel still works.
+- Allow or refuse the tracking prompt on first launch. Watch a video marked **Test Ad** to the end for Refill, Continue and Double cash and confirm each reward. Close one early and confirm there is no reward. Finish three games without watching a rewarded video, tap Play again and confirm a test ad appears, then the next game starts. Turn on airplane mode and confirm the panel says no ad is available and Cancel still works.
 
 - Launch offline. Finish or skip the tutorial. Tap **Play endless**. Check the smallest supported phone and a large phone for clipped buttons, safe areas, swipe painting and legible clues.
 - Pause by switching apps, then resume. Check sound with the mute switch, haptics, the bear's sleep cue and the patience timer.
@@ -71,7 +71,7 @@ bash Tools/build.sh ipa
 
 ## What is inside
 
-The UIKit host loads **Clawberry/Web/index.html** from the app bundle using WebKit. It handles local saves, haptics, interruption pauses and the system share sheet. The game includes its own fonts, pixel sprites and sound. Refill, Continue and Double cash play a rewarded video through Google AdMob (**Clawberry/RewardedAds.swift**). There is no payment integration, signing secret or remote game dependency.
+The UIKit host loads **Clawberry/Web/index.html** from the app bundle using WebKit. It handles local saves, haptics, interruption pauses and the system share sheet. The game includes its own fonts, pixel sprites and sound. Refill, Continue and Double cash play a rewarded video, and a full-screen ad can appear between games, through Google AdMob (**Clawberry/GameAds.swift**). There is no payment integration, signing secret or remote game dependency.
 
 The game logic was checked in a browser at six phone sizes with simulated native messages. The Xcode project, bundle references and property lists were checked statically. The Swift app, Mac tools, real iOS features and App Store validation still require a Mac and device testing.
 
